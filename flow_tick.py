@@ -33,7 +33,8 @@ class Engine(Base):
                         self.save(x)
                     self.event("auto_commit_failed", cd=x["item"], note=str(b_)[:150])
         for x in F.items(self.c):                        # nothing waits for the model for ever
-            if (x.get("wait") or "").startswith("model:") and self.holds(x):
+            x = F.get(self.c, x["item"])                 # as it is now: a restart before it may have dropped it
+            if x and (x.get("wait") or "").startswith("model:") and self.holds(x):
                 try:
                     self.overdue(x)
                 except R.Bad as b:
@@ -48,7 +49,8 @@ class Engine(Base):
             new = {y["item"] for y in its if y["kind"] == "task" and y["stage"] == "new"}
             crit = R.critical_of(self.c, new)
             for x in sorted(its, key=lambda y: (y["item"] in new) + (y["item"] in new - crit)):
-                if x["item"] in self.rest or not self.holds(x):
+                x = F.get(self.c, x["item"])             # as it is now: a step before it may have dropped it
+                if not x or x["item"] in self.rest or not self.holds(x):
                     continue
                 if (x.get("wait") or "").startswith("model:") and x["stage"] not in OPEN and \
                         x["wait"] not in ("model:helper_unstarted", "model:no_description") and not self.late_offer(x):
